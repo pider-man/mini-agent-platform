@@ -1,0 +1,58 @@
+from pydantic import BaseModel, Field, StringConstraints, ConfigDict
+from typing import List, Optional, Annotated
+from datetime import datetime
+
+# --- Tool Schemas ---
+
+# Tool base schema
+class ToolBase(BaseModel):
+    name: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    description: Optional[str] = None
+
+# Schema for creating a tool
+class ToolCreate(ToolBase):
+    pass
+
+# Schema for updating a tool
+class ToolUpdate(BaseModel):
+    name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = None
+    description: Optional[str] = None
+
+# Schema for reading a tool
+class Tool(ToolBase):
+    id: int
+    tenant_id: str
+    created_at: datetime
+
+    # Read data from the SQLAlchemy ORM object
+    model_config = ConfigDict(from_attributes=True)
+    
+# --- Agent Schemas ---
+
+# Agent base schema
+class AgentBase(BaseModel):
+    name: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    role: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    description: Optional[str] = None
+
+# Schema for creating an agent
+class AgentCreate(AgentBase):
+    tool_ids: List[int] = Field(default_factory=list)
+
+# Schema for updating an agent
+class AgentUpdate(BaseModel):
+    name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = None
+    role: Optional[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = None
+    description: Optional[str] = None
+    tool_ids: Optional[List[int]] = None
+
+# Schema for reading an agent
+class Agent(AgentBase):
+    id: int
+    tenant_id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    tools: List[Tool] = Field(default_factory=list)
+
+    # Read data from the SQLAlchemy ORM object
+    model_config = ConfigDict(from_attributes=True)
