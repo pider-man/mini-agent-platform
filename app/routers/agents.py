@@ -2,11 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
 from typing import List
 from .. import crud, schemas, database, services
+from ..limiter import RateLimiter
 
 router = APIRouter(
     prefix="/agents",
     tags=["Agents"]
 )
+
+# Allow 5 requests per minute per tenant
+limiter = RateLimiter(max_calls=5, time_window=60)
 
 # Multi-Tenancy Simulation
 # In a real app, this would decode a JWT.
@@ -78,7 +82,8 @@ def run_agent(
     agent_id: int,
     run_request: schemas.AgentRunRequest,
     db: Session = Depends(database.get_db),
-    tenant_id: str = Depends(get_tenant_id)
+    tenant_id: str = Depends(get_tenant_id),
+    _ = Depends(limiter)
 ):
     # 1. Fetch the Agent (and ensure it belongs to the tenant)
     agent = crud.get_agent(db, agent_id=agent_id, tenant_id=tenant_id)
