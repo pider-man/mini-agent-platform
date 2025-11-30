@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
 from typing import List
 from .. import crud, schemas, database
@@ -30,7 +30,7 @@ def create_tool(
 @router.get("/", response_model=List[schemas.Tool])
 def read_tools(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = Query(default=100, le=100),
     db: Session = Depends(database.get_db),
     tenant_id: str = Depends(get_tenant_id)
 ):

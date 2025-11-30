@@ -103,8 +103,7 @@ def create_agent(db: Session, agent: schemas.AgentCreate, tenant_id: str):
             ).all()
 
             if len(tools) != len(agent.tool_ids):
-                missing_ids = set(agent.tool_ids) - {t.id for t in tools}
-                raise ValueError(f"One or more tools not found: {missing_ids}")
+                raise ValueError("One or more tool IDs provided do not exist or belong to another tenant.")
             
             db_agent.tools = tools
 
@@ -146,8 +145,7 @@ def update_agent(db: Session, agent_id: int, agent_update: schemas.AgentUpdate, 
                 ).all()
 
                 if len(tools) != len(tool_ids):
-                    missing_ids = set(tool_ids) - {t.id for t in tools}
-                    raise ValueError(f"One or more tools not found: {missing_ids}")
+                    raise ValueError("One or more tool IDs provided do not exist or belong to another tenant.")
                 
                 db_agent.tools = tools
 

@@ -25,7 +25,7 @@ class Tool(ToolBase):
     created_at: datetime
 
     # Read data from the SQLAlchemy ORM object
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
     
 # --- Agent Schemas ---
 
@@ -55,7 +55,7 @@ class Agent(AgentBase):
     tools: List[Tool] = Field(default_factory=list)
 
     # Read data from the SQLAlchemy ORM object
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
 # --- Execution Schemas ---
 
@@ -79,4 +79,4 @@ class AgentExecution(BaseModel):
     created_at: datetime
     
     # Read data from the SQLAlchemy ORM object
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
