@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Header
 from sqlalchemy.orm import Session
 from typing import List
-from .. import crud, schemas, database
+from .. import crud, schemas, database, services
 
 router = APIRouter(
     prefix="/agents",
@@ -72,3 +72,56 @@ def delete_agent(
     if db_agent is None:
         raise HTTPException(status_code=404, detail="Agent not found")
     return db_agent
+
+@router.post("/{agent_id}/run", response_model=schemas.AgentExecution)
+def run_agent(
+    agent_id: int,
+    run_request: schemas.AgentRunRequest,
+    db: Session = Depends(database.get_db),
+    tenant_id: str = Depends(get_tenant_id)
+):
+    # 1. Fetch the Agent (and ensure it belongs to the tenant)
+    agent = crud.get_agent(db, agent_id=agent_id, tenant_id=tenant_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    # 2. Convert DB Models -> Pydantic Schemas
+    tool_schemas = [schemas.Tool.model_validate(t) for t in agent.tools]
+
+    # 3. Generate the Prompt using the Service
+    prompt = services.MockLLMService.generate_prompt(
+        agent_name=agent.name,
+        agent_role=agent.role,
+        tools=tool_schemas,
+        user_input=run_request.task
+    )
+
+    # 4. Call the Mock LLM
+    response_text = services.MockLLMService.call_llm(
+        prompt=prompt,
+        model=run_request.model
+    )
+
+    # 5. Save the execution to DB
+    execution_data = schemas.AgentExecutionCreate(
+        agent_id=agent.id,
+        prompt=prompt,
+        model=run_request.model,
+        response=response_text
+    )
+    return crud.create_execution(db=db, execution=execution_data, tenant_id=tenant_id)
+
+@router.get("/{agent_id}/history", response_model=List[schemas.AgentExecution])
+def get_agent_history(
+    agent_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(database.get_db),
+    tenant_id: str = Depends(get_tenant_id)
+):
+    # Ensure agent exists and belongs to tenant
+    agent = crud.get_agent(db, agent_id=agent_id, tenant_id=tenant_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+        
+    return crud.get_agent_executions(db, agent_id=agent_id, tenant_id=tenant_id, skip=skip, limit=limit)

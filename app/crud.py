@@ -177,3 +177,28 @@ def delete_agent(db: Session, agent_id: int, tenant_id: str):
     except SQLAlchemyError as e:
         db.rollback()
         raise e
+
+# --- Execution Logic ---
+
+def create_execution(db: Session, execution: schemas.AgentExecutionCreate, tenant_id: str):
+    try:
+        db_execution = models.AgentExecution(
+            **execution.model_dump(),
+            tenant_id=tenant_id
+        )
+        db.add(db_execution)
+        db.commit()
+        db.refresh(db_execution)
+        return db_execution
+    except Exception as e:
+        db.rollback()
+        raise e
+
+def get_agent_executions(db: Session, agent_id: int, tenant_id: str, skip: int = 0, limit: int = 100):
+    safe_limit = min(limit, 100)
+    return db.query(models.AgentExecution).filter(
+                 models.AgentExecution.agent_id == agent_id,
+                 models.AgentExecution.tenant_id == tenant_id
+            ).order_by(
+                 models.AgentExecution.created_at.desc()
+            ).offset(skip).limit(safe_limit).all()

@@ -56,3 +56,27 @@ class Agent(AgentBase):
 
     # Read data from the SQLAlchemy ORM object
     model_config = ConfigDict(from_attributes=True)
+
+# --- Execution Schemas ---
+
+class AgentRunRequest(BaseModel):
+    task: Annotated[str, StringConstraints(min_length=1)]
+    model: str = "gpt-4o"  # Default
+
+class AgentExecutionCreate(BaseModel):
+    agent_id: int
+    prompt: str
+    model: str
+    response: str
+
+class AgentExecution(BaseModel):
+    id: int
+    tenant_id: str
+    agent_id: int
+    prompt: str
+    model: str
+    response: str
+    created_at: datetime
+    
+    # Read data from the SQLAlchemy ORM object
+    model_config = ConfigDict(from_attributes=True)
