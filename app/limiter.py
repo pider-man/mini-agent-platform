@@ -1,5 +1,5 @@
 import time
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status, Header
 from collections import defaultdict, deque
 
 class RateLimiter:
@@ -10,10 +10,11 @@ class RateLimiter:
         # Key: tenant_id, Value: deque of timestamps
         self.requests = defaultdict(deque)
 
-    def __call__(self, tenant_id: str):
+    def __call__(self, x_tenant_id: str = Header(..., alias="x-tenant-id")):
         """
         This method allows the class instance to be used as a FastAPI dependency.
         """
+        tenant_id = x_tenant_id
         now = time.time()
         tenant_history = self.requests[tenant_id]
 
