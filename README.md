@@ -35,6 +35,7 @@ Built with **FastAPI**, **SQLAlchemy 2.0**, and **SQLite**.
 | Database      | SQLite + SQLAlchemy ORM |
 | Migrations    | Alembic |
 | Validation    | Pydantic v2 |
+| Testing       | Pytest, HTTPX |
 
 ## Setup & Installation
 
