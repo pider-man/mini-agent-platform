@@ -16,6 +16,7 @@ Built with **FastAPI**, **SQLAlchemy 2.0**, and **SQLite**.
 ### **Rate Limiting**
 - In-memory rate limiter (Token Bucket algorithm)  
 - Tenants limited to **5 requests per minute**
+- The current implementation uses an in-memory Sliding Window. In a production environment with multiple worker processes, this should be replaced with a distributed store such as Redis to enforce global limits.
 
 ### **Robust Data Layer**
 - SQLAlchemy 2.0 **Mapped** syntax for type safety
