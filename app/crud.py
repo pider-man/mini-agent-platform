@@ -203,5 +203,5 @@ def get_agent_executions(db: Session, agent_id: int, tenant_id: str, skip: int =
                  models.AgentExecution.agent_id == agent_id,
                  models.AgentExecution.tenant_id == tenant_id
             ).order_by(
-                 models.AgentExecution.created_at.desc()
+                 models.AgentExecution.created_at.desc(), models.AgentExecution.id.desc()
             ).offset(skip).limit(safe_limit).all()
