@@ -45,6 +45,48 @@ def test_create_agent_with_tool(client: TestClient):
     assert len(data["tools"]) == 1
     assert data["tools"][0]["id"] == tool_id
 
+def test_update_agent(client: TestClient):
+    headers = {"x-tenant-id": "update-test"}
+    
+    # Create agent
+    create_res = client.post(
+        "/agents/",
+        json={"name": "Original Name", "role": "Original Role"},
+        headers=headers
+    )
+    agent_id = create_res.json()["id"]
+    
+    # Update agent
+    update_res = client.put(
+        f"/agents/{agent_id}",
+        json={"name": "Updated Name", "role": "Updated Role"},
+        headers=headers
+    )
+    
+    assert update_res.status_code == 200
+    data = update_res.json()
+    assert data["name"] == "Updated Name"
+    assert data["role"] == "Updated Role"
+
+def test_delete_agent(client: TestClient):
+    headers = {"x-tenant-id": "delete-test"}
+    
+    # Create agent
+    create_res = client.post(
+        "/agents/",
+        json={"name": "To Be Deleted", "role": "Temporary"},
+        headers=headers
+    )
+    agent_id = create_res.json()["id"]
+    
+    # Delete agent
+    delete_res = client.delete(f"/agents/{agent_id}", headers=headers)
+    assert delete_res.status_code == 200
+    
+    # Verify it's gone
+    get_res = client.get(f"/agents/{agent_id}", headers=headers)
+    assert get_res.status_code == 404
+
 def test_run_agent(client: TestClient):
     # Create agent
     agent_res = client.post(
@@ -237,3 +279,78 @@ def test_filter_tools_by_agent_name(client: TestClient):
     tools2 = response2.json()
     assert len(tools2) == 1
     assert tools2[0]["name"] == "EmailTool"
+
+def test_agent_execution_history(client: TestClient):
+    headers = {"x-tenant-id": "history-test"}
+    
+    # Create agent
+    agent_res = client.post(
+        "/agents/",
+        json={"name": "History Agent", "role": "Runner"},
+        headers=headers
+    )
+    agent_id = agent_res.json()["id"]
+    
+    # Run agent 3 times
+    for i in range(3):
+        client.post(
+            f"/agents/{agent_id}/run",
+            json={"task": f"Task {i}", "model": "gpt-4o"},
+            headers=headers
+        )
+    
+    # Get history
+    history_res = client.get(f"/agents/{agent_id}/history", headers=headers)
+    assert history_res.status_code == 200
+    
+    history = history_res.json()
+    assert len(history) == 3
+    
+    # Verify most recent first
+    assert "Task 2" in history[0]["prompt"]
+    
+    # Test pagination
+    paginated_res = client.get(
+        f"/agents/{agent_id}/history?skip=1&limit=2",
+        headers=headers
+    )
+    assert paginated_res.status_code == 200
+    assert len(paginated_res.json()) == 2
+
+
+def test_create_duplicate_agent_name(client: TestClient):
+    headers = {"x-tenant-id": "duplicate-test"}
+    
+    # Create first agent
+    client.post(
+        "/agents/",
+        json={"name": "Duplicate", "role": "First"},
+        headers=headers
+    )
+    
+    # Try to create another with same name
+    duplicate_res = client.post(
+        "/agents/",
+        json={"name": "Duplicate", "role": "Second"},
+        headers=headers
+    )
+    
+    assert duplicate_res.status_code == 409
+    assert "already exists" in duplicate_res.json()["detail"]
+
+
+def test_create_agent_with_nonexistent_tools(client: TestClient):
+    headers = {"x-tenant-id": "invalid-tool-test"}
+    
+    response = client.post(
+        "/agents/",
+        json={
+            "name": "Invalid Agent",
+            "role": "Tester",
+            "tool_ids": [99999]  # Non-existent tool ID
+        },
+        headers=headers
+    )
+    
+    assert response.status_code == 409
+    assert "do not exist" in response.json()["detail"]
