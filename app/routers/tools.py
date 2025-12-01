@@ -9,7 +9,7 @@ router = APIRouter(
     tags=["Tools"]
 )
 
-@router.post("/", response_model=schemas.Tool)
+@router.post("/", response_model=schemas.Tool, status_code=status.HTTP_201_CREATED)
 def create_tool(
     tool: schemas.ToolCreate,
     db: Session = Depends(database.get_db),

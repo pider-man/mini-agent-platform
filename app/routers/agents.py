@@ -13,7 +13,7 @@ router = APIRouter(
 # Allow 5 requests per minute per tenant
 limiter = RateLimiter(max_calls=5, time_window=60)
 
-@router.post("/", response_model=schemas.Agent)
+@router.post("/", response_model=schemas.Agent, status_code=status.HTTP_201_CREATED)
 def create_agent(
     agent: schemas.AgentCreate,
     db: Session = Depends(database.get_db),
@@ -58,7 +58,7 @@ def update_agent(
             raise HTTPException(status_code=404, detail="Agent not found")
         return db_agent
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 @router.delete("/{agent_id}", response_model=schemas.Agent)
 def delete_agent(

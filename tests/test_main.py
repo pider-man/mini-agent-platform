@@ -14,7 +14,7 @@ def test_create_tool(client: TestClient):
         json={"name": "Search", "description": "Google Search"},
         headers=HEADERS
     )
-    assert response.status_code == 200
+    assert response.status_code == 201
     data = response.json()
     assert data["name"] == "Search"
     assert "id" in data
@@ -39,7 +39,7 @@ def test_create_agent_with_tool(client: TestClient):
         },
         headers=HEADERS
     )
-    assert response.status_code == 200
+    assert response.status_code == 201
     data = response.json()
     assert data["name"] == "Math Whiz"
     assert len(data["tools"]) == 1
@@ -127,7 +127,7 @@ def test_tenant_isolation(client: TestClient):
         json={"name": "Secret Agent", "role": "Spy"},
         headers=headers_a
     )
-    assert res_a.status_code == 200
+    assert res_a.status_code == 201
     agent_id = res_a.json()["id"]
 
     # Tenant B tries to read Tenant A's agent
