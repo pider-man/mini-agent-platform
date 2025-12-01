@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 from .. import crud, schemas, database, services
 from ..limiter import RateLimiter
 from ..dependencies import get_tenant_id
@@ -22,16 +22,17 @@ def create_agent(
     try:
         return crud.create_agent(db=db, agent=agent, tenant_id=tenant_id)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 @router.get("/", response_model=List[schemas.Agent])
 def read_agents(
     skip: int = 0,
     limit: int = Query(default=100, le=100),
+    tool_name: Optional[str] = Query(None, description="Filter agents by tool name"),
     db: Session = Depends(database.get_db),
     tenant_id: str = Depends(get_tenant_id)
 ):
-    return crud.get_agents(db, tenant_id=tenant_id, skip=skip, limit=limit)
+    return crud.get_agents(db, tenant_id=tenant_id, skip=skip, limit=limit, tool_name=tool_name)
 
 @router.get("/{agent_id}", response_model=schemas.Agent)
 def read_agent(

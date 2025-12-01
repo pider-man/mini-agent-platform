@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 from .. import crud, schemas, database
 from ..dependencies import get_tenant_id
 
@@ -24,10 +24,11 @@ def create_tool(
 def read_tools(
     skip: int = 0,
     limit: int = Query(default=100, le=100),
+    agent_name: Optional[str] = Query(None, description="Filter tools by agent name"),
     db: Session = Depends(database.get_db),
     tenant_id: str = Depends(get_tenant_id)
 ):
-    return crud.get_tools(db, tenant_id=tenant_id, skip=skip, limit=limit)
+    return crud.get_tools(db, tenant_id=tenant_id, skip=skip, limit=limit, agent_name=agent_name)
 
 @router.get("/{tool_id}", response_model=schemas.Tool)
 def read_tool(

@@ -1,3 +1,4 @@
+from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from . import models, schemas
@@ -10,13 +11,15 @@ def get_tool(db: Session, tool_id: int, tenant_id: str):
         models.Tool.tenant_id == tenant_id
     ).first()
 
-def get_tools(db: Session, tenant_id: str, skip: int = 0, limit: int = 100):
+def get_tools(db: Session, tenant_id: str, skip: int = 0, limit: int = 100, agent_name: Optional[str] = None):
     safe_limit = min(limit, 100)
-    return db.query(models.Tool).filter(
-        models.Tool.tenant_id == tenant_id
-    ).order_by(
-        models.Tool.id.desc()
-    ).offset(skip).limit(safe_limit).all()
+    query = db.query(models.Tool).filter(models.Tool.tenant_id == tenant_id)
+    
+    if agent_name:
+        # Filter by Agent Name
+        query = query.join(models.Tool.agents).filter(models.Agent.name == agent_name)
+        
+    return query.order_by(models.Tool.id.desc()).offset(skip).limit(safe_limit).all()
 
 def create_tool(db: Session, tool: schemas.ToolCreate, tenant_id: str):
     try:
@@ -77,13 +80,15 @@ def get_agent(db: Session, agent_id: int, tenant_id: str):
         models.Agent.tenant_id == tenant_id
     ).first()
 
-def get_agents(db: Session, tenant_id: str, skip: int = 0, limit: int = 100):
+def get_agents(db: Session, tenant_id: str, skip: int = 0, limit: int = 100, tool_name: Optional[str] = None):
     safe_limit = min(limit, 100)
-    return db.query(models.Agent).filter(
-        models.Agent.tenant_id == tenant_id
-    ).order_by(
-        models.Agent.id.desc()
-    ).offset(skip).limit(safe_limit).all()
+    query = db.query(models.Agent).filter(models.Agent.tenant_id == tenant_id)
+    
+    if tool_name:
+        # Filter by Tool Name
+        query = query.join(models.Agent.tools).filter(models.Tool.name == tool_name)
+        
+    return query.order_by(models.Agent.id.desc()).offset(skip).limit(safe_limit).all()
 
 def create_agent(db: Session, agent: schemas.AgentCreate, tenant_id: str):
     try:
