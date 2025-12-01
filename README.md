@@ -8,6 +8,7 @@ Built with **FastAPI**, **SQLAlchemy 2.0**, and **SQLite**.
 ### **Multi-Tenancy**
 - Strict data isolation via `tenant_id`
 - Enforced through request header validation (`x-tenant-id`)
+- Supports filtering Agents by Tool name and vice-versa
 
 ### **AI Simulation**
 - Service Layer includes a mock LLM engine with deterministic responses
