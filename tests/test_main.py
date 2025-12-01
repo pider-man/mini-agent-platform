@@ -100,3 +100,26 @@ def test_missing_tenant_header(client: TestClient):
     # Should fail because no header provided
     assert response.status_code == 422
     assert "Field required" in response.json()["detail"][0]["msg"]
+
+def test_tenant_isolation(client: TestClient):
+    # Tenant A creates an agent
+    headers_a = {"x-tenant-id": "tenant-a"}
+    res_a = client.post(
+        "/agents/",
+        json={"name": "Secret Agent", "role": "Spy"},
+        headers=headers_a
+    )
+    assert res_a.status_code == 200
+    agent_id = res_a.json()["id"]
+
+    # Tenant B tries to read Tenant A's agent
+    headers_b = {"x-tenant-id": "tenant-b"}
+    res_b = client.get(f"/agents/{agent_id}", headers=headers_b)
+    
+    # MUST fail with 404 (Not Found)
+    assert res_b.status_code == 404
+    
+    # Tenant B tries to list agents (should get empty list, not A's agent)
+    list_b = client.get("/agents/", headers=headers_b)
+    assert list_b.status_code == 200
+    assert len(list_b.json()) == 0
