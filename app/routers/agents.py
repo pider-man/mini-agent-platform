@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from .. import crud, schemas, database, services
 from ..limiter import RateLimiter
+from ..dependencies import get_tenant_id
 
 router = APIRouter(
     prefix="/agents",
@@ -11,14 +12,6 @@ router = APIRouter(
 
 # Allow 5 requests per minute per tenant
 limiter = RateLimiter(max_calls=5, time_window=60)
-
-# Multi-Tenancy Simulation
-# In a real app, this would decode a JWT.
-# Here, we trust the 'x-tenant-id' header.
-def get_tenant_id(x_tenant_id: str = Header(..., alias="x-tenant-id")):
-    if not x_tenant_id:
-        raise HTTPException(status_code=400, detail="x-tenant-id header is required")
-    return x_tenant_id
 
 @router.post("/", response_model=schemas.Agent)
 def create_agent(

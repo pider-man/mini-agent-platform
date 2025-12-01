@@ -2,19 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
 from typing import List
 from .. import crud, schemas, database
+from ..dependencies import get_tenant_id
 
 router = APIRouter(
     prefix="/tools",
     tags=["Tools"]
 )
-
-# Multi-Tenancy Simulation
-# In a real app, this would decode a JWT.
-# Here, we trust the 'x-tenant-id' header.
-def get_tenant_id(x_tenant_id: str = Header(..., alias="x-tenant-id")):
-    if not x_tenant_id:
-        raise HTTPException(status_code=400, detail="x-tenant-id header is required")
-    return x_tenant_id
 
 @router.post("/", response_model=schemas.Tool)
 def create_tool(
