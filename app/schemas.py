@@ -1,6 +1,13 @@
+from enum import Enum
 from pydantic import BaseModel, Field, StringConstraints, ConfigDict
 from typing import List, Optional, Annotated
 from datetime import datetime
+
+# Supported Models
+class SupportedModel(str, Enum):
+    GPT_4O = "gpt-4o"
+    GPT_4_TURBO = "gpt-4-turbo"
+    CLAUDE_3_5 = "claude-3-5-sonnet"
 
 # --- Tool Schemas ---
 
@@ -61,7 +68,7 @@ class Agent(AgentBase):
 
 class AgentRunRequest(BaseModel):
     task: Annotated[str, StringConstraints(min_length=1)]
-    model: str = "gpt-4o"  # Default
+    model: SupportedModel = SupportedModel.GPT_4O  # Default
 
 class AgentExecutionCreate(BaseModel):
     agent_id: int
